@@ -16,6 +16,10 @@ All notable changes to CPUI are recorded here. The format follows [Keep a Change
 
 - An overlay anchored to a widget stays with it in the frame it scrolls, instead of lagging behind; scroll areas also no longer jump past either edge when a wheel glide reaches it. (#432)
 
+### Changed
+
+- On Windows, an unchanged frame from the app's animation clock or a timer no longer copies an opaque window to the system. System redraws still present, and the idle buffer can be released. (#428)
+
 ## [0.3.0] - 2026-12-12
 
 Headless UI testing, desktop integration, drag and drop between apps, and new guidance for accessible and large interfaces.

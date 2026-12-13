@@ -185,13 +185,17 @@ impl Presenter {
         0
     }
 
-    /// Whether the last frame is still shown, so an unchanged one can be skipped: only by a
-    /// layered window. Otherwise a repaint request must present again.
-    pub(crate) fn retains(&self) -> bool {
+    /// Whether to keep the last frame. A system redraw of a Windows opaque window must present
+    /// even if the update rect has already been cleared.
+    pub(crate) fn retains(&self, #[cfg(windows)] app_frame: bool) -> bool {
         #[cfg(windows)]
-        if let Some(layered) = &self.layered {
-            return layered.retains();
+        {
+            if let Some(layered) = &self.layered {
+                return layered.retains();
+            }
+            app_frame && !invalidated(&self.window)
         }
+        #[cfg(not(windows))]
         false
     }
 
@@ -271,8 +275,8 @@ fn flush_copies() {
 #[cfg(not(windows))]
 fn flush_copies() {}
 
-/// Whether the system has marked part of the window for repainting. winit reports the redraw
-/// before clearing the mark, so the frame drawn for it still sees it.
+/// Whether the system currently marks part of the window for repainting. A deferred winit redraw
+/// can arrive after that mark is cleared, so an empty rect does not identify the redraw's source.
 #[cfg(windows)]
 #[allow(unsafe_code)]
 fn invalidated(window: &Window) -> bool {
