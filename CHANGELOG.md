@@ -9,6 +9,11 @@ All notable changes to CPUI are recorded here. The format follows [Keep a Change
 - Plain text, headings and titles take `letter_spacing` to open up or tighten text while keeping wrapping, drawing and selection aligned. (#434)
 - Containers and `Style` take `box_shadow` to move a single outer shadow along both axes and expand or contract its shape independently of blur. (#430)
 - `Ui::avatar` takes `bg`, `bg_gradient`, and `text_color` to style its initials when it has no picture. (#427)
+- `Ui::overlay_for` follows a widget by identity, even when the overlay's place uses a rectangle adjusted from the widget's bounds. (#432)
+
+### Fixed
+
+- An overlay anchored to a widget stays with it in the frame it scrolls, instead of lagging behind; scroll areas also no longer jump past either edge when a wheel glide reaches it. (#432)
 
 ## [0.3.0] - 2026-12-12
 
