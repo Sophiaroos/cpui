@@ -999,6 +999,9 @@ impl View {
                 platform::place_ime_composition(&window, area);
                 self.ime_area = sent;
             }
+            // Place the composition window on every frame that the IME is active: a keyboard
+            // layout switch does not change `ime_area`, so the cache above would skip it.
+            platform::place_ime_composition(&window, area);
         }
     }
 
