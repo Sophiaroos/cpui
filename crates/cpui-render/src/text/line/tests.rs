@@ -64,6 +64,29 @@ fn hebrew_runs_right_to_left_inside_a_latin_line() {
 }
 
 #[test]
+fn a_row_keeps_the_order_its_paragraph_gives_it() {
+    let r = renderer();
+    let fonts = r.font_system();
+    // A row of a right-to-left paragraph: the bracket that opens the Latin word stays before it,
+    // as the whole paragraph places it. Shaped on its own, the row takes the paragraph's
+    // direction, and the bracket trails the word on its other side.
+    let text = "שלום abc (def)";
+    let dir = Direction::Rtl;
+    let row = text.find("(def)").unwrap()..text.len();
+    let (open, close) = (text.find('(').unwrap(), text.find(')').unwrap());
+    let in_context = |at| fonts.caret_x_row(FACE, text, row.clone(), dir, at);
+    assert!(in_context(open) < in_context(close));
+    let alone = |at: usize| fonts.caret_x(FACE, &text[row.clone()], dir, at - row.start);
+    assert!(alone(open) > alone(close));
+    // The row is as wide as it is drawn, and hit testing places its left edge at its first byte.
+    let width = fonts.measure_row(FACE, text, row.clone(), dir);
+    assert!((width - in_context(row.end)).abs() < 0.01);
+    assert_eq!(
+        fonts.index_at_row(FACE, text, row.clone(), dir, 0.0),
+        row.start
+    );
+}
+#[test]
 fn the_caret_starts_at_the_right_of_a_right_to_left_paragraph() {
     let r = renderer();
     let text = "אבג";
