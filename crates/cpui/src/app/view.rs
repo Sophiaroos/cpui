@@ -1176,8 +1176,7 @@ impl View {
                 self.ctx.pointer_outside = false;
                 // A mouse moved after a touch hovers again.
                 let was_touch = std::mem::take(&mut self.ctx.input.touch);
-                // Pointer motion redraws only on hover change or drag.
-                if was_touch || self.ctx.hover_changed() || self.ctx.input.down {
+                if was_touch || self.ctx.pointer_moved() {
                     self.redraw();
                 }
             }
