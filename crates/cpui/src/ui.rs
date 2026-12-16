@@ -297,6 +297,8 @@ pub struct Ui<'a> {
     entry_target: Option<Option<Id>>,
     menu_bar: Option<menu_bar::BarScope>,
     menu: Option<menu::MenuScope>,
+    /// Accumulated scale factor of enclosing transformed containers (1 outside any).
+    subtree_scale: f32,
 }
 
 impl<'a> Ui<'a> {
@@ -326,7 +328,13 @@ impl<'a> Ui<'a> {
             entry_target: None,
             menu_bar: None,
             menu: None,
+            subtree_scale: 1.0,
         }
+    }
+
+    /// Physical pixels per local logical pixel at this point in the tree.
+    pub(crate) fn effective_scale(&self) -> f32 {
+        self.ctx.scale * self.subtree_scale
     }
 
     /// Returns the current theme, scoped within [`Ui::with_theme`]. Read it before a setting chain,
@@ -1112,6 +1120,30 @@ impl<'a> Ui<'a> {
         self.renderer.logical_size()
     }
 
+    /// Returns the combined [container scale](Container::scale) active for the current subtree.
+    ///
+    /// Gives window logical pixels per local logical pixel, excluding display scale and window
+    /// zoom, and resets to `1.0` inside overlays and popups. For custom widgets and canvases,
+    /// subtract a [`Response::rect`] origin from [`Ui::pointer`] and divide by this factor to get
+    /// local coordinates.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # cpui::doctest::show(move |ui| {
+    /// ui.row().scale(2.0).children(|ui| {
+    ///     let area = ui.canvas(100, 20).paint(|_| {});
+    ///     if let Some((x, _)) = ui.pointer() {
+    ///         let local_x = (x - area.rect().x) / ui.subtree_scale();
+    ///         # let _ = local_x;
+    ///     }
+    /// });
+    /// # });
+    /// ```
+    pub fn subtree_scale(&self) -> f32 {
+        self.subtree_scale
+    }
+
     /// Returns the display's scale: physical pixels per logical pixel, as [`Frame::scale`] gives
     /// while drawing. During layout it tells the size in pixels to prepare an image at, such as
     /// a diagram rendered in the background. It changes when the window moves to another
@@ -1282,6 +1314,7 @@ impl<'a> Ui<'a> {
             std::mem::take(&mut self.tabular_nums),
             std::mem::take(&mut self.font),
             std::mem::take(&mut self.single_line),
+            std::mem::replace(&mut self.subtree_scale, 1.0),
         );
         let result = self.nested(id, f);
         (
@@ -1291,6 +1324,7 @@ impl<'a> Ui<'a> {
             self.tabular_nums,
             self.font,
             self.single_line,
+            self.subtree_scale,
         ) = inherited;
         self.ctx.tree.close();
         (result, id, node)
@@ -1346,7 +1380,7 @@ impl<'a> Ui<'a> {
     /// ```
     pub fn available_width(&mut self) -> f32 {
         let (id, node) = (self.parent, self.ctx.tree.current());
-        let window = self.renderer.logical_size().0;
+        let window = self.renderer.logical_size().0 / self.subtree_scale;
         if node == NONE {
             return window;
         }
